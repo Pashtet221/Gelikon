@@ -202,11 +202,16 @@ add_filter('preprocess_comment', function ($commentdata) {
 	$post_id = isset($commentdata['comment_post_ID']) ? absint($commentdata['comment_post_ID']) : 0;
 	$is_product = $post_id && 'product' === get_post_type($post_id);
 
-	if ($is_product
-		&& !empty($commentdata['comment_parent'])
-		&& wp_doing_ajax() && doing_action('wp_ajax_replyto-comment')
-		&& current_user_can('edit_post', $post_id)) {
-		return $commentdata;
+	if ($is_product && wp_doing_ajax() && current_user_can('edit_post', $post_id)) {
+		// The core reply action already checked the nonce. Other handlers
+		// must identify the request using the admin reply form's nonce.
+		$reply_nonce = isset($_POST['_ajax_nonce-replyto-comment'])
+			? sanitize_text_field(wp_unslash($_POST['_ajax_nonce-replyto-comment']))
+			: '';
+
+		if (doing_action('wp_ajax_replyto-comment') || wp_verify_nonce($reply_nonce, 'replyto-comment')) {
+			return $commentdata;
+		}
 	}
 
 	$is_product_question = isset($_POST['gelikon_submit_product_question'], $_POST['gelikon_question_nonce']) && // phpcs:ignore WordPress.Security.NonceVerification.Missing
