@@ -196,14 +196,23 @@ add_filter('comments_open', function ($open, $post_id) {
 }, 100, 2);
 
 /**
- * Валидация согласия для формы отзыва о товаре.
+ * Валидация согласия для отзыва о товаре с витрины.
  */
 add_filter('preprocess_comment', function ($commentdata) {
 	$post_id = isset($commentdata['comment_post_ID']) ? absint($commentdata['comment_post_ID']) : 0;
+	$is_product = $post_id && 'product' === get_post_type($post_id);
+
+	if ($is_product
+		&& !empty($commentdata['comment_parent'])
+		&& wp_doing_ajax() && doing_action('wp_ajax_replyto-comment')
+		&& current_user_can('edit_post', $post_id)) {
+		return $commentdata;
+	}
+
 	$is_product_question = isset($_POST['gelikon_submit_product_question'], $_POST['gelikon_question_nonce']) && // phpcs:ignore WordPress.Security.NonceVerification.Missing
 		wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['gelikon_question_nonce'])), 'gelikon_product_question'); // phpcs:ignore WordPress.Security.NonceVerification.Missing
 
-	if ($post_id && 'product' === get_post_type($post_id) && !$is_product_question && !gelikon_is_personal_data_consent_given()) {
+	if ($is_product && !$is_product_question && !gelikon_is_personal_data_consent_given()) {
 		wp_die(
 			esc_html__('Подтвердите согласие на обработку персональных данных.', 'gelikon'),
 			esc_html__('Необходимо согласие', 'gelikon'),
