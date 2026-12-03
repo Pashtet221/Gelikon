@@ -1787,6 +1787,32 @@ function gelikon_get_product_questions($product_id) {
 }
 
 /**
+ * Get published staff replies grouped by question ID.
+ */
+function gelikon_get_product_question_replies($product_id, $questions) {
+	if (!$questions) {
+		return [];
+	}
+
+	$replies = get_comments([
+		'post_id'    => $product_id,
+		'status'     => 'approve',
+		'parent__in' => wp_list_pluck($questions, 'comment_ID'),
+		'type__in'   => ['comment', 'review'],
+		'orderby'    => ['comment_date_gmt' => 'ASC', 'comment_ID' => 'ASC'],
+	]);
+
+	$replies_by_question = [];
+	foreach ($replies as $reply) {
+		if ($reply->user_id && user_can((int) $reply->user_id, 'edit_post', $product_id)) {
+			$replies_by_question[$reply->comment_parent][] = $reply;
+		}
+	}
+
+	return $replies_by_question;
+}
+
+/**
  * Получить отзывы по товару
  */
 function gelikon_get_product_reviews($product_id) {

@@ -132,6 +132,7 @@ $meta_questions = gelikon_get_product_questions_count($product_id);
 
 $reviews        = gelikon_get_product_reviews($product_id);
 $questions      = gelikon_get_product_questions($product_id);
+$question_replies = gelikon_get_product_question_replies($product_id, $questions);
 
 $consultation   = gelikon_product_get_field('product_consultation', [], $product_id);
 $consultation_text = !empty($consultation['text']) ? $consultation['text'] : '';
@@ -2203,6 +2204,21 @@ document.addEventListener('DOMContentLoaded', function () {
 									<div class="gl-product-comments__text">
 										<?php echo wp_kses_post(wpautop($comment->comment_content)); ?>
 									</div>
+									<?php if (!empty($question_replies[$comment->comment_ID])) : ?>
+										<ul class="gl-product-comments__replies">
+											<?php foreach ($question_replies[$comment->comment_ID] as $reply) : ?>
+												<li class="gl-product-comments__reply">
+													<strong><?php esc_html_e('Ответ магазина', 'gelikon'); ?></strong>
+													<div class="gl-product-comments__date">
+														<?php echo esc_html(get_comment_date('', $reply)); ?>
+													</div>
+													<div class="gl-product-comments__text">
+														<?php echo wp_kses_post(wpautop($reply->comment_content)); ?>
+													</div>
+												</li>
+											<?php endforeach; ?>
+										</ul>
+									<?php endif; ?>
 								</li>
 							<?php endforeach; ?>
 						</ul>
@@ -2474,6 +2490,22 @@ document.addEventListener('DOMContentLoaded', function () {
 	border: 1px solid #e8edf1;
 	border-radius: 18px;
 	background: #fafcfd;
+}
+
+.gl-product-comments__replies{
+	list-style:none;
+	display:grid;
+	gap:12px;
+	margin:14px 0 0 clamp(12px, 4vw, 36px);
+	padding:0;
+}
+
+.gl-product-comments__reply{
+	background:#fff;
+	border-inline-start:3px solid var(--gl-color-accent, #16a34a);
+	border-radius:10px;
+	padding:12px 16px;
+	overflow-wrap:anywhere;
 }
 
 .gl-product-comments__top{
